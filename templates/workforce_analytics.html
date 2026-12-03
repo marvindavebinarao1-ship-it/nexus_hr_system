@@ -1,0 +1,140 @@
+{% extends "layout.html" %}
+{% block title %}Workforce Analytics{% endblock %}
+{% block header_title %}Workforce Analytics{% endblock %}
+{% block content %}
+<div class="space-y-4">
+
+  <!-- TOP SUMMARY CARDS -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
+    <div class="panel p-4">
+      <div class="text-slate-400">Total Workforce</div>
+      <div id="statTotalEmp" class="text-2xl font-bold text-white mt-1">0</div>
+      <div id="statActiveInactive" class="text-[11px] text-emerald-400 mt-1">0 Active &bull; 0 Inactive</div>
+    </div>
+
+    <div class="panel p-4">
+      <div class="text-slate-400">Active Monthly Base Salary</div>
+      <div id="statMonthlyBase" class="text-2xl font-bold text-indigo-300 mt-1">Php 0.00</div>
+      <div class="text-[11px] text-slate-400 mt-1">Active personnel</div>
+    </div>
+
+    <div class="panel p-4">
+      <div class="text-slate-400">Generated Payslips Net</div>
+      <div id="statPayslipsNet" class="text-2xl font-bold text-emerald-400 mt-1">Php 0.00</div>
+      <div class="text-[11px] text-slate-400 mt-1">Cumulative net pay</div>
+    </div>
+
+    <div class="panel p-4">
+      <div class="text-slate-400">Completed Tasks</div>
+      <div id="statTasksCompleted" class="text-2xl font-bold text-white mt-1">0</div>
+      <div id="statTasksBreakdown" class="text-[11px] text-slate-400 mt-1">0 Pending &bull; 0 In Progress</div>
+    </div>
+  </div>
+
+  <!-- BREAKDOWNS -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+    <div class="panel p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">Headcount by Division</h3>
+        <button type="button" onclick="loadAnalytics()"
+                class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition">
+          Refresh
+        </button>
+      </div>
+      <div id="deptBreakdown" class="space-y-2.5">
+        <p class="text-slate-500 py-4 text-center">Loading divisions...</p>
+      </div>
+    </div>
+
+    <div class="panel p-4 sm:p-5 space-y-3">
+      <h3 class="text-sm font-bold text-white">Leave Request Status</h3>
+      <div id="leaveBreakdown" class="grid grid-cols-3 gap-2.5 pt-1">
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 text-center">
+          <div class="text-[11px] text-amber-300 font-semibold">PENDING</div>
+          <div id="lvPending" class="text-xl font-bold text-white mt-1">0</div>
+        </div>
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 text-center">
+          <div class="text-[11px] text-emerald-300 font-semibold">APPROVED</div>
+          <div id="lvApproved" class="text-xl font-bold text-white mt-1">0</div>
+        </div>
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 text-center">
+          <div class="text-[11px] text-rose-300 font-semibold">REJECTED</div>
+          <div id="lvRejected" class="text-xl font-bold text-white mt-1">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const fmtPhp = (val) => 'Php ' + Number(val || 0).toLocaleString('en-PH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+
+  const escapeHtml = (str) => String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  async function loadAnalytics() {
+    try {
+      const res = await fetch('/api/analytics');
+      const d = await res.json();
+
+      const total = Number(d.total_employees || 0);
+      const active = Number(d.active_employees || 0);
+      const inactive = Number(d.inactive_employees || 0);
+
+      document.getElementById('statTotalEmp').textContent = total;
+      document.getElementById('statActiveInactive').textContent = `${active} Active • ${inactive} Inactive`;
+      document.getElementById('statMonthlyBase').textContent = fmtPhp(d.monthly_payroll_base);
+      document.getElementById('statPayslipsNet').textContent = fmtPhp(d.total_payslips_net);
+
+      const tasks = d.tasks || {};
+      const pendingTasks = Number(tasks.PENDING || 0);
+      const inProgTasks = Number(tasks.IN_PROGRESS || 0);
+      const doneTasks = Number(tasks.COMPLETED || 0);
+
+      document.getElementById('statTasksCompleted').textContent = doneTasks;
+      document.getElementById('statTasksBreakdown').textContent = `${pendingTasks} Pending • ${inProgTasks} In Progress`;
+
+      const leaves = d.leaves || {};
+      document.getElementById('lvPending').textContent = Number(leaves.PENDING || 0);
+      document.getElementById('lvApproved').textContent = Number(leaves.APPROVED || 0);
+      document.getElementById('lvRejected').textContent = Number(leaves.REJECTED || 0);
+
+      const deptBox = document.getElementById('deptBreakdown');
+      const depts = Array.isArray(d.departments) ? d.departments : [];
+      if (!depts.length) {
+        deptBox.innerHTML = `<p class="text-slate-500 py-4 text-center">No division data available.</p>`;
+        return;
+      }
+
+      deptBox.innerHTML = depts.map(item => {
+        const count = Number(item.count || 0);
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-200">${escapeHtml(item.dept)}</span>
+              <span class="text-slate-400">${count} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+              <div class="h-full bg-indigo-500 rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    } catch (err) {
+      console.error('Failed to load analytics:', err);
+    }
+  }
+
+  loadAnalytics();
+</script>
+{% endblock %}

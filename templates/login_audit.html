@@ -1,0 +1,136 @@
+{% extends "layout.html" %}
+{% block title %}Login & Logout History{% endblock %}
+{% block header_title %}Login & Logout History{% endblock %}
+{% block content %}
+<div class="panel p-4 sm:p-5 space-y-4">
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h3 class="text-sm font-bold text-white">Logged-In &amp; Logged-Out History</h3>
+      <p class="text-[11px] text-slate-400">Session sign-in and sign-out audit trail</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <input type="text" id="auditSearch" oninput="renderAuditLogs()" placeholder="Filter by user or IP..."
+             class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white focus:border-indigo-500 focus:outline-none" />
+
+      <select id="auditEventFilter" onchange="renderAuditLogs()"
+              class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white focus:border-indigo-500 focus:outline-none">
+        <option value="ALL">All Events</option>
+        <option value="LOGIN">LOGIN</option>
+        <option value="LOGOUT">LOGOUT</option>
+      </select>
+
+      <button type="button" onclick="loadAuditLogs()"
+              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition">
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse text-xs">
+      <thead>
+        <tr class="border-b border-slate-800 text-slate-400">
+          <th class="py-2.5 px-3">User</th>
+          <th class="py-2.5 px-3">Role</th>
+          <th class="py-2.5 px-3">Event</th>
+          <th class="py-2.5 px-3">IP Address</th>
+          <th class="py-2.5 px-3">Details</th>
+          <th class="py-2.5 px-3 text-right">Timestamp</th>
+        </tr>
+      </thead>
+      <tbody id="auditBody" class="divide-y divide-slate-800/70">
+        <tr><td colspan="6" class="py-6 text-center text-slate-500">Loading history...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let auditCache = [];
+
+  const activeUser = (
+    typeof currentUser !== 'undefined' && currentUser
+      ? currentUser
+      : (localStorage.getItem('nexus_user') || localStorage.getItem('mdb_user') || '')
+  ).trim().toLowerCase();
+
+  const activeRole = (
+    typeof currentRole !== 'undefined' && currentRole
+      ? currentRole
+      : (localStorage.getItem('nexus_role') || localStorage.getItem('mdb_role') || '')
+  ).trim().toUpperCase();
+
+  const isAdmin = activeRole === 'HR_ADMIN' || activeUser === 'admin@gmail.com';
+
+  const escapeHtml = (str) => String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  function eventBadge(ev) {
+    const e = (ev || '').toUpperCase();
+    if (e === 'LOGIN') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+    if (e === 'LOGOUT') return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+    return 'bg-slate-800 text-slate-300 border-slate-700';
+  }
+
+  function renderAuditLogs() {
+    const tbody = document.getElementById('auditBody');
+    if (!tbody) return;
+
+    const q = (document.getElementById('auditSearch')?.value || '').trim().toLowerCase();
+    const evFilter = document.getElementById('auditEventFilter')?.value || 'ALL';
+
+    const rows = auditCache.filter(r => {
+      const ev = (r.event_type || '').toUpperCase();
+      const hay = `${r.user_email || ''} ${r.user_role || ''} ${r.ip_address || ''} ${r.details || ''}`.toLowerCase();
+      if (evFilter !== 'ALL' && ev !== evFilter) return false;
+      if (q && !hay.includes(q)) return false;
+      return true;
+    });
+
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">No login/logout records found.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map(r => `
+      <tr class="hover:bg-slate-900/50">
+        <td class="py-2.5 px-3 font-medium text-white">${escapeHtml(r.user_email)}</td>
+        <td class="py-2.5 px-3 text-slate-300">${escapeHtml(r.user_role)}</td>
+        <td class="py-2.5 px-3">
+          <span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${eventBadge(r.event_type)}">
+            ${escapeHtml(r.event_type)}
+          </span>
+        </td>
+        <td class="py-2.5 px-3 text-slate-400">${escapeHtml(r.ip_address || '-')}</td>
+        <td class="py-2.5 px-3 text-slate-300">${escapeHtml(r.details || '')}</td>
+        <td class="py-2.5 px-3 text-right text-slate-400">${escapeHtml(r.created_at || '')}</td>
+      </tr>
+    `).join('');
+  }
+
+  async function loadAuditLogs() {
+    const tbody = document.getElementById('auditBody');
+    if (!tbody) return;
+    try {
+      const url = (!isAdmin && activeUser) ? `/api/audit-logs?email=${encodeURIComponent(activeUser)}` : '/api/audit-logs';
+      const res = await fetch(url);
+      const data = await res.json();
+      auditCache = Array.isArray(data) ? data : [];
+      renderAuditLogs();
+    } catch (err) {
+      console.error('Failed to load audit logs:', err);
+      tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-rose-400">Failed to load login/logout history.</td></tr>`;
+    }
+  }
+
+  loadAuditLogs();
+</script>
+{% endblock %}

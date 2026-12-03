@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}MDB HR{% endblock %} — Enterprise Workforce</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #080c14;
+      background-image:
+        radial-gradient(at 15% 0%, rgba(79, 70, 229, 0.14) 0px, transparent 50%),
+        radial-gradient(at 85% 15%, rgba(16, 185, 129, 0.07) 0px, transparent 45%),
+        radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      color: #f8fafc;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.96) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+      border-radius: 1rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .panel:hover {
+      border-color: rgba(99, 102, 241, 0.45);
+      box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.45);
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 0.65rem;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #94a3b8;
+      transition: all 0.16s ease;
+    }
+    .nav-item:hover {
+      background-color: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      transform: translateX(2px);
+    }
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(79, 70, 229, 0.22) 0%, rgba(79, 70, 229, 0.08) 100%);
+      color: #c7d2fe;
+      border: 1px solid rgba(99, 102, 241, 0.4);
+      font-weight: 600;
+      box-shadow: 0 2px 10px rgba(79, 70, 229, 0.15);
+    }
+
+    main > div {
+      animation: viewFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes viewFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    input, select, textarea {
+      color: #f8fafc;
+    }
+    select option {
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+  <!-- MOBILE SIDEBAR BACKDROP -->
+  <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-30 md:hidden"></div>
+
+  <!-- SIDEBAR -->
+  <aside id="appSidebar"
+         class="fixed md:sticky top-0 left-0 z-40 h-screen w-64 bg-[#0c1220]/95 backdrop-blur-md border-r border-slate-800/90 p-4 flex flex-col justify-between transform -translate-x-full md:translate-x-0 transition-transform duration-200 shrink-0">
+    <div class="overflow-y-auto space-y-5 pr-1">
+      <!-- Brand Header -->
+      <div class="pb-4 border-b border-slate-800/90">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-700 flex items-center justify-center text-white shadow-lg shadow-indigo-600/25 ring-1 ring-white/15 shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l7 3v6c0 4.8-3 8.2-7 9.8-4-1.6-7-5-7-9.8V6l7-3z" />
+                <circle cx="12" cy="10" r="2" />
+                <path d="M8.5 15.5c1-1.5 2.4-2.2 3.5-2.2s2.5.7 3.5 2.2" />
+              </svg>
+            </div>
+            <div>
+              <div class="text-base font-bold text-white tracking-tight leading-none">MDB HR</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Enterprise Workforce</div>
+            </div>
+          </div>
+          <button type="button" onclick="toggleSidebar(false)"
+                  class="md:hidden text-slate-400 hover:text-white text-xs px-2 py-1 border border-slate-700 rounded-md">
+            ✕
+          </button>
+        </div>
+
+        <!-- Live Session Pill -->
+        <div class="mt-3.5 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800/90 flex items-center justify-between gap-2">
+          <span class="flex items-center gap-1.5 text-[11px] text-slate-400 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Live
+          </span>
+          <span id="sidebarUserEmail" class="text-[11px] text-indigo-300 font-medium truncate">{{ current_user or 'Signed in' }}</span>
+        </div>
+      </div>
+
+      <!-- Navigation Links with Icons -->
+      <nav class="space-y-1">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-3 pb-1">Workforce</div>
+
+        <a href="/dashboard/operatives"
+           class="nav-item {% if request.path in ['/dashboard', '/dashboard/operatives'] %}active{% endif %}">
+          <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span>Employees</span>
+        </a>
+
+        <a href="/dashboard/create" data-admin-only="true"
+           class="nav-item {% if request.path == '/dashboard/create' %}active{% endif %}">
+          <svg class="w-4 h-4 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>
+          </svg>
+          <span>Onboard Employee</span>
+        </a>
+
+        <a href="/dashboard/division-tasks"
+           class="nav-item {% if request.path == '/dashboard/division-tasks' %}active{% endif %}">
+          <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span>Tasks &amp; Schedule</span>
+        </a>
+
+        <a href="/dashboard/leaves"
+           class="nav-item {% if request.path == '/dashboard/leaves' %}active{% endif %}">
+          <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+          </svg>
+          <span>Leave Requests</span>
+        </a>
+
+        <a href="/dashboard/messages"
+           class="nav-item {% if request.path == '/dashboard/messages' %}active{% endif %}">
+          <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span>Messages</span>
+        </a>
+
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-3 pt-3 pb-1">Compensation &amp; Insights</div>
+
+        <a href="/dashboard/payroll"
+           class="nav-item {% if request.path == '/dashboard/payroll' %}active{% endif %}">
+          <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+          </svg>
+          <span>Payroll &amp; Slips</span>
+        </a>
+
+        <a href="/dashboard/performance"
+           class="nav-item {% if request.path == '/dashboard/performance' %}active{% endif %}">
+          <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          <span>Performance Reviews</span>
+        </a>
+
+        <a href="/dashboard/analytics"
+           class="nav-item {% if request.path == '/dashboard/analytics' %}active{% endif %}">
+          <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+          <span>Workforce Analytics</span>
+        </a>
+
+        <a href="/dashboard/audit" data-admin-only="true"
+           class="nav-item {% if request.path == '/dashboard/audit' %}active{% endif %}">
+          <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span>Login Audit Logs</span>
+        </a>
+
+        <a href="/dashboard/profile"
+           class="nav-item {% if request.path == '/dashboard/profile' %}active{% endif %}">
+          <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span>My Profile</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Bottom Role & Sign Out -->
+    <div class="pt-4 border-t border-slate-800/90 space-y-2">
+      <div class="px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between text-[11px]">
+        <span class="text-slate-400">Access</span>
+        <span id="sidebarUserRole" class="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-semibold">
+          {{ current_role or 'EMPLOYEE' }}
+        </span>
+      </div>
+      <button type="button" onclick="logoutUser()"
+              class="w-full py-2 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-semibold transition">
+        Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT SHELL -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-20 bg-[#080c14]/85 backdrop-blur-md border-b border-slate-800/80 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" onclick="toggleSidebar(true)"
+                class="md:hidden px-2.5 py-1.5 rounded-lg bg-slate-800/90 text-slate-200 text-xs border border-slate-700">
+          ☰
+        </button>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-white leading-tight truncate">{% block header_title %}Dashboard{% endblock %}</h1>
+          <p class="text-[11px] text-slate-400 truncate">
+            Role: <span id="headerRoleBadge" class="text-indigo-300 font-medium">{{ current_role or 'EMPLOYEE' }}</span>
+            &bull; Department: <span id="headerDeptBadge" class="text-emerald-300 font-medium">{{ current_dept or 'CyberSec' }}</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 shrink-0">
+        <a href="/dashboard/create" data-admin-only="true"
+           class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white text-xs font-semibold shadow-md shadow-indigo-600/20 transition">
+          + Add Employee
+        </a>
+
+        <a href="/dashboard/profile" class="flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-indigo-500/40 transition">
+          <div class="text-right hidden sm:block">
+            <div id="headerProfileName" class="text-xs font-semibold text-white leading-tight">Profile</div>
+            <div class="text-[10px] text-emerald-400">Active</div>
+          </div>
+          <div class="w-8 h-8 rounded-full bg-indigo-600/30 border border-indigo-500/50 flex items-center justify-center text-xs font-bold text-indigo-200 overflow-hidden">
+            <img id="headerProfileImg" src="" alt="" class="hidden w-full h-full object-cover" />
+            <span id="headerProfileInitials">--</span>
+          </div>
+        </a>
+      </div>
+    </header>
+
+    <!-- PAGE BODY -->
+    <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <script>
+    const currentUser = (
+      localStorage.getItem('mdb_user') ||
+      localStorage.getItem('nexus_user') ||
+      {{ (current_user or '') | tojson }} ||
+      ''
+    ).trim().toLowerCase();
+
+    const currentRole = (
+      localStorage.getItem('mdb_role') ||
+      localStorage.getItem('nexus_role') ||
+      {{ (current_role or 'EMPLOYEE') | tojson }} ||
+      'EMPLOYEE'
+    ).trim().toUpperCase();
+
+    const currentDept = (
+      localStorage.getItem('nexus_dept') ||
+      {{ (current_dept or 'CyberSec') | tojson }} ||
+      'CyberSec'
+    ).trim();
+
+    function toggleSidebar(open) {
+      const sidebar = document.getElementById('appSidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (!sidebar || !backdrop) return;
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function applyRoleVisibility() {
+      const isAdmin = currentRole === 'HR_ADMIN' || currentUser === 'admin@gmail.com';
+      document.querySelectorAll('[data-admin-only="true"]').forEach((el) => {
+        if (!isAdmin) el.classList.add('hidden');
+      });
+
+      const emailEl = document.getElementById('sidebarUserEmail');
+      const roleEl = document.getElementById('sidebarUserRole');
+      const hdrRoleEl = document.getElementById('headerRoleBadge');
+      const hdrDeptEl = document.getElementById('headerDeptBadge');
+      if (emailEl && currentUser) emailEl.textContent = currentUser;
+      if (roleEl) roleEl.textContent = currentRole;
+      if (hdrRoleEl) hdrRoleEl.textContent = currentRole;
+      if (hdrDeptEl) hdrDeptEl.textContent = currentDept;
+    }
+
+    async function loadHeaderProfile() {
+      if (!currentUser) return;
+      try {
+        const res = await fetch(`/api/profile?email=${encodeURIComponent(currentUser)}`, {
+          headers: { 'X-User-Email': currentUser }
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success || !data.profile) return;
+
+        const me = data.profile;
+        const name = me.name || currentUser;
+        const nameEl = document.getElementById('headerProfileName');
+        const imgEl = document.getElementById('headerProfileImg');
+        const initEl = document.getElementById('headerProfileInitials');
+
+        if (nameEl) nameEl.textContent = name;
+        if (me.role) {
+          const hdrRoleEl = document.getElementById('headerRoleBadge');
+          if (hdrRoleEl) hdrRoleEl.textContent = me.role;
+        }
+        if (me.dept) {
+          const hdrDeptEl = document.getElementById('headerDeptBadge');
+          if (hdrDeptEl) hdrDeptEl.textContent = me.dept;
+        }
+
+        const parts = String(name).trim().split(/\s+/).filter(Boolean);
+        const initials = parts.length > 1
+          ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+          : (parts[0] || '--').slice(0, 2).toUpperCase();
+        if (initEl) initEl.textContent = initials;
+
+        if (me.photo_url && imgEl && initEl) {
+          imgEl.src = me.photo_url;
+          imgEl.classList.remove('hidden');
+          initEl.classList.add('hidden');
+        }
+      } catch (e) {
+        console.warn('Header profile sync skipped:', e);
+      }
+    }
+
+    async function logoutUser() {
+      try {
+        await fetch('/api/logout', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-User-Email': currentUser,
+            'X-User-Role': currentRole
+          },
+          body: JSON.stringify({ username: currentUser })
+        });
+      } catch (_) {}
+      localStorage.removeItem('mdb_user');
+      localStorage.removeItem('mdb_role');
+      localStorage.removeItem('nexus_user');
+      localStorage.removeItem('nexus_role');
+      localStorage.removeItem('nexus_dept');
+      window.location.href = '/login';
+    }
+
+    applyRoleVisibility();
+    loadHeaderProfile();
+  </script>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

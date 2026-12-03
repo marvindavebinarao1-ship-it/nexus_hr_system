@@ -1,0 +1,224 @@
+{% extends "layout.html" %}
+{% block title %}Payroll & Slips{% endblock %}
+{% block header_title %}Payroll & Slips{% endblock %}
+{% block content %}
+<div class="space-y-4">
+
+  <!-- GENERATE PAYSLIP (HR_ADMIN) -->
+  <div id="payrollFormPanel" class="hidden panel p-4 sm:p-5">
+    <div class="mb-3">
+      <h3 class="text-sm font-bold text-white">Generate Payslip (Php)</h3>
+      <p class="text-[11px] text-slate-400">Calculate net pay in Philippine Pesos (Php) from basic pay, allowances, and deductions</p>
+    </div>
+
+    <form id="payrollForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
+      <div class="lg:col-span-2">
+        <label for="payEmployee" class="block text-slate-400 mb-1">Employee</label>
+        <select id="payEmployee" required onchange="syncEmployeeBaseSalary()"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+          <option value="">Loading employees...</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="payPeriod" class="block text-slate-400 mb-1">Pay Period</label>
+        <input type="text" id="payPeriod" required placeholder="e.g. Dec 2026 - 1st Half"
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div>
+        <label for="payBasic" class="block text-slate-400 mb-1">Basic Pay (Php)</label>
+        <input type="number" step="0.01" min="0" id="payBasic" required
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div>
+        <label for="payAllowances" class="block text-slate-400 mb-1">Allowances (Php)</label>
+        <input type="number" step="0.01" min="0" id="payAllowances" value="0"
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div>
+        <label for="payDeductions" class="block text-slate-400 mb-1">Deductions (Php)</label>
+        <input type="number" step="0.01" min="0" id="payDeductions" value="0"
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div class="sm:col-span-2 lg:col-span-6 flex justify-end">
+        <button type="submit"
+                class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
+          Generate Payslip (Php)
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <p id="payStatusBanner" class="hidden text-xs rounded-lg px-3.5 py-2.5 border"></p>
+
+  <!-- PAYSLIPS TABLE -->
+  <div class="panel p-4 sm:p-5 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-bold text-white">Payslip Records</h3>
+        <p class="text-[11px] text-slate-400">All salary amounts are displayed in Philippine Pesos (Php)</p>
+      </div>
+      <button type="button" onclick="loadPayroll()"
+              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition">
+        Refresh
+      </button>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="border-b border-slate-800 text-slate-400">
+            <th class="py-2.5 px-3">Employee</th>
+            <th class="py-2.5 px-3">Period</th>
+            <th class="py-2.5 px-3 text-right">Basic (Php)</th>
+            <th class="py-2.5 px-3 text-right">Allowances (Php)</th>
+            <th class="py-2.5 px-3 text-right">Deductions (Php)</th>
+            <th class="py-2.5 px-3 text-right">Net Pay (Php)</th>
+          </tr>
+        </thead>
+        <tbody id="payrollBody" class="divide-y divide-slate-800/70">
+          <tr><td colspan="6" class="py-6 text-center text-slate-500">Loading payslips...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const activeUser = (
+    typeof currentUser !== 'undefined' && currentUser
+      ? currentUser
+      : (localStorage.getItem('nexus_user') || localStorage.getItem('mdb_user') || '')
+  ).trim().toLowerCase();
+
+  const activeRole = (
+    typeof currentRole !== 'undefined' && currentRole
+      ? currentRole
+      : (localStorage.getItem('nexus_role') || localStorage.getItem('mdb_role') || '')
+  ).trim().toUpperCase();
+
+  const isAdmin = activeRole === 'HR_ADMIN' || activeUser === 'admin@gmail.com';
+
+  const fmtPhp = (n) => 'Php ' + Number(n || 0).toLocaleString('en-PH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+
+  const escapeHtml = (str) => String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  function showPayBanner(text, isError = false) {
+    const el = document.getElementById('payStatusBanner');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'text-xs rounded-lg px-3.5 py-2.5 border ' + (
+      isError
+        ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+        : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+    );
+  }
+
+  function syncEmployeeBaseSalary() {
+    const sel = document.getElementById('payEmployee');
+    const opt = sel?.options[sel.selectedIndex];
+    if (opt && opt.dataset.salary) {
+      document.getElementById('payBasic').value = opt.dataset.salary;
+    }
+  }
+
+  async function loadEmployeesForPayroll() {
+    if (!isAdmin) return;
+    document.getElementById('payrollFormPanel')?.classList.remove('hidden');
+
+    const sel = document.getElementById('payEmployee');
+    if (!sel) return;
+    try {
+      const res = await fetch('/api/employees');
+      const list = await res.json();
+      sel.innerHTML = '<option value="">Select employee...</option>' +
+        (Array.isArray(list) ? list : []).map(e =>
+          `<option value="${e.id}" data-salary="${Number(e.salary || 25000)}">
+            ${escapeHtml(e.name || e.username)} (${escapeHtml(e.dept || 'CyberSec')})
+          </option>`
+        ).join('');
+    } catch (err) {
+      console.error('Failed to load employees:', err);
+    }
+  }
+
+  async function loadPayroll() {
+    const tbody = document.getElementById('payrollBody');
+    if (!tbody) return;
+    try {
+      const url = (!isAdmin && activeUser) ? `/api/payroll?email=${encodeURIComponent(activeUser)}` : '/api/payroll';
+      const res = await fetch(url);
+      const rows = await res.json();
+
+      if (!Array.isArray(rows) || !rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">No payslips generated yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-900/50">
+          <td class="py-2.5 px-3 font-medium text-white">${escapeHtml(r.employee_name || r.employee_email)}</td>
+          <td class="py-2.5 px-3 text-slate-300">${escapeHtml(r.pay_period)}</td>
+          <td class="py-2.5 px-3 text-right text-slate-200">${fmtPhp(r.basic_pay)}</td>
+          <td class="py-2.5 px-3 text-right text-emerald-300">${fmtPhp(r.allowances)}</td>
+          <td class="py-2.5 px-3 text-right text-rose-300">${fmtPhp(r.deductions)}</td>
+          <td class="py-2.5 px-3 text-right font-bold text-indigo-300">${fmtPhp(r.net_pay)}</td>
+        </tr>
+      `).join('');
+    } catch (err) {
+      console.error('Failed to load payroll:', err);
+      tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-rose-400">Failed to load payslips.</td></tr>`;
+    }
+  }
+
+  document.getElementById('payrollForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    document.getElementById('payStatusBanner').classList.add('hidden');
+
+    const res = await fetch('/api/payroll', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-User-Email': activeUser,
+        'X-User-Role': activeRole
+      },
+      body: JSON.stringify({
+        employee_id: document.getElementById('payEmployee').value,
+        pay_period: document.getElementById('payPeriod').value.trim(),
+        basic_pay: document.getElementById('payBasic').value,
+        allowances: document.getElementById('payAllowances').value || 0,
+        deductions: document.getElementById('payDeductions').value || 0
+      })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) {
+      showPayBanner(data.message || 'Failed to generate payslip.', true);
+      return;
+    }
+
+    document.getElementById('payPeriod').value = '';
+    document.getElementById('payAllowances').value = '0';
+    document.getElementById('payDeductions').value = '0';
+    showPayBanner(`Payslip generated (${fmtPhp(data.net_pay)}).`);
+    loadPayroll();
+  });
+
+  loadEmployeesForPayroll();
+  loadPayroll();
+</script>
+{% endblock %}

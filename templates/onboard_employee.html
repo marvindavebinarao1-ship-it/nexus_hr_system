@@ -1,0 +1,98 @@
+{% extends "layout.html" %}
+{% block title %}Onboard Employee{% endblock %}
+{% block header_title %}Onboard New Employee{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto panel p-6 sm:p-8 space-y-6">
+  <div class="border-b border-slate-800 pb-4">
+    <span class="text-xs font-medium text-indigo-400">Human Resources Provisioning</span>
+    <h3 class="text-lg font-bold text-white mt-0.5">Create Employee Account</h3>
+    <p class="text-xs text-slate-400 mt-1">Register a new team member and configure their department access and compensation.</p>
+  </div>
+
+  <form id="createEmpForm" class="space-y-4 text-xs">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-slate-300 font-medium mb-1.5">Full Name *</label>
+        <input type="text" id="cName" required placeholder="e.g., Juan Dela Cruz"
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+      <div>
+        <label class="block text-slate-300 font-medium mb-1.5">Work Email *</label>
+        <input type="email" id="cUser" required placeholder="juan.delacruz@nexus.corp"
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div>
+        <label class="block text-slate-300 font-medium mb-1.5">Department *</label>
+        <select id="cDept" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none">
+          <option value="CyberSec">CyberSec</option>
+          <option value="NetOps">NetOps</option>
+          <option value="AI_Core">AI_Core</option>
+          <option value="HR_Command">HR_Command</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-slate-300 font-medium mb-1.5">Access Role *</label>
+        <select id="cClearance" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none">
+          <option value="EMPLOYEE">Employee</option>
+          <option value="HR_ADMIN">HR Administrator</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-slate-300 font-medium mb-1.5">Monthly Salary (₱) *</label>
+        <input type="number" id="cSalary" required value="35000"
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-slate-300 font-medium mb-1.5">Job Title *</label>
+        <input type="text" id="cRole" required placeholder="e.g., Security Analyst"
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+      <div>
+        <label class="block text-slate-300 font-medium mb-1.5">Temporary Password *</label>
+        <input type="text" id="cPass" required value="password123"
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+    </div>
+
+    <div class="pt-2">
+      <button type="submit" class="w-full py-3 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-500 transition shadow-sm">
+        Create Employee Account
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('createEmpForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const res = await fetch('/api/employees', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: document.getElementById('cName').value.trim(),
+        username: document.getElementById('cUser').value.trim(),
+        dept: document.getElementById('cDept').value,
+        user_role: document.getElementById('cClearance').value,
+        role: document.getElementById('cRole').value.trim(),
+        salary: document.getElementById('cSalary').value,
+        password: document.getElementById('cPass').value
+      })
+    });
+    const data = await res.json();
+    if (data.success) {
+      alert(`Employee ${data.code} has been added successfully.`);
+      window.location.href = '/dashboard/operatives';
+    } else {
+      alert('Error: ' + data.message);
+    }
+  });
+</script>
+{% endblock %}

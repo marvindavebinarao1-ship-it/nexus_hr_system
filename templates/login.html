@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — MDB HR Enterprise Workforce</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #080c14;
+      background-image:
+        radial-gradient(at 20% 10%, rgba(79, 70, 229, 0.2) 0px, transparent 50%),
+        radial-gradient(at 80% 85%, rgba(16, 185, 129, 0.1) 0px, transparent 50%),
+        radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      color: #f8fafc;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 sm:p-6">
+
+  <div class="w-full max-w-md rounded-3xl bg-[#111827]/95 border border-slate-800/90 p-6 sm:p-10 shadow-2xl backdrop-blur-md space-y-6">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-600/30 shrink-0">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 3l7 3v6c0 4.8-3 8.2-7 9.8-4-1.6-7-5-7-9.8V6l7-3z" />
+          <circle cx="12" cy="10" r="2" />
+          <path d="M8.5 15.5c1-1.5 2.4-2.2 3.5-2.2s2.5.7 3.5 2.2" />
+        </svg>
+      </div>
+      <div>
+        <div class="text-base font-bold text-white tracking-tight leading-none">MDB HR</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Enterprise Workforce</div>
+      </div>
+    </div>
+
+    <div>
+      <h1 class="text-xl sm:text-2xl font-bold text-white">Sign In</h1>
+      <p class="text-xs text-slate-400 mt-1">Enter your email and password.</p>
+    </div>
+
+    <p id="loginAlert" class="hidden text-xs rounded-xl px-3.5 py-2.5 border bg-rose-500/10 border-rose-500/30 text-rose-300"></p>
+    <p id="forgotNotice" class="hidden text-xs rounded-xl px-3.5 py-2.5 border bg-indigo-500/10 border-indigo-500/30 text-indigo-200"></p>
+
+    <form id="loginForm" class="space-y-4 text-xs">
+      <div>
+        <label for="loginEmail" class="block text-slate-300 font-medium mb-1.5">Email Address</label>
+        <input type="email" id="loginEmail" required autocomplete="username"
+               placeholder="you@gmail.com"
+               class="w-full bg-slate-950/90 border border-slate-700/90 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none transition" />
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="loginPassword" class="block text-slate-300 font-medium">Password</label>
+          <button type="button" onclick="openForgotPassword()"
+                  class="text-[11px] text-indigo-400 hover:text-indigo-300 font-medium transition">
+            Forgot password?
+          </button>
+        </div>
+        <input type="password" id="loginPassword" required autocomplete="current-password"
+               placeholder="Enter your password"
+               class="w-full bg-slate-950/90 border border-slate-700/90 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none transition" />
+      </div>
+
+      <button type="submit" id="loginSubmitBtn"
+              class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-semibold text-xs shadow-lg shadow-indigo-600/25 transition">
+        Sign In
+      </button>
+    </form>
+  </div>
+
+  <!-- FORGOT PASSWORD MODAL -->
+  <div id="forgotPasswordModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-[#111827] border border-slate-800 p-6 shadow-2xl space-y-4 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h2 class="text-sm font-bold text-white">Forgot Password</h2>
+        <button type="button" onclick="closeForgotPassword()" class="text-slate-400 hover:text-white px-2 py-1">✕</button>
+      </div>
+
+      <p class="text-slate-400 leading-relaxed">
+        Enter your account email to request a password reset from HR / System Administrator.
+      </p>
+
+      <div>
+        <label for="forgotEmailInput" class="block text-slate-300 font-medium mb-1.5">Account Email</label>
+        <input type="email" id="forgotEmailInput" placeholder="you@gmail.com"
+               class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeForgotPassword()"
+                class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition">
+          Cancel
+        </button>
+        <button type="button" onclick="submitForgotPassword()"
+                class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">
+          Submit Request
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openForgotPassword() {
+      const loginEmailVal = document.getElementById('loginEmail').value.trim();
+      const modalInput = document.getElementById('forgotEmailInput');
+      if (loginEmailVal) modalInput.value = loginEmailVal;
+      document.getElementById('forgotPasswordModal').classList.remove('hidden');
+      modalInput.focus();
+    }
+
+    function closeForgotPassword() {
+      document.getElementById('forgotPasswordModal').classList.add('hidden');
+    }
+
+    function submitForgotPassword() {
+      const email = document.getElementById('forgotEmailInput').value.trim().toLowerCase();
+      const notice = document.getElementById('forgotNotice');
+      const alertEl = document.getElementById('loginAlert');
+      alertEl.classList.add('hidden');
+
+      if (!email) {
+        notice.textContent = 'Please enter your email address first.';
+        notice.classList.remove('hidden');
+        return;
+      }
+
+      closeForgotPassword();
+      notice.textContent = `Password reset request noted for ${email}. Contact your HR Administrator (admin@gmail.com) to reset your password.`;
+      notice.classList.remove('hidden');
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alertEl = document.getElementById('loginAlert');
+      const noticeEl = document.getElementById('forgotNotice');
+      const btn = document.getElementById('loginSubmitBtn');
+      alertEl.classList.add('hidden');
+      noticeEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+
+      const username = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const password = document.getElementById('loginPassword').value;
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || !data.success) {
+          alertEl.textContent = data.message || 'Invalid email or password.';
+          alertEl.classList.remove('hidden');
+          btn.disabled = false;
+          btn.textContent = 'Sign In';
+          return;
+        }
+
+        const resolvedRole = (data.user_role || data.role || 'EMPLOYEE').toUpperCase();
+        const resolvedUser = (data.username || username).toLowerCase();
+        const resolvedDept = data.dept || 'CyberSec';
+
+        localStorage.setItem('mdb_user', resolvedUser);
+        localStorage.setItem('mdb_role', resolvedRole);
+        localStorage.setItem('nexus_user', resolvedUser);
+        localStorage.setItem('nexus_role', resolvedRole);
+        localStorage.setItem('nexus_dept', resolvedDept);
+
+        window.location.href = data.redirect || '/dashboard/operatives';
+      } catch (err) {
+        alertEl.textContent = 'Connection error. Please try again.';
+        alertEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+      }
+    });
+  </script>
+</body>
+</html>

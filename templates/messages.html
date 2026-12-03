@@ -1,0 +1,454 @@
+{% extends "layout.html" %}
+{% block title %}Messages{% endblock %}
+{% block header_title %}Group Chat{% endblock %}
+{% block content %}
+<div class="panel flex flex-col h-[calc(100vh-12rem)] min-h-[500px] overflow-hidden">
+
+  <!-- CHAT HEADER -->
+  <div class="px-4 sm:px-5 py-3.5 border-b border-slate-800 bg-slate-900/70 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-300 font-bold text-xs">
+        GC
+      </div>
+      <div>
+        <h3 id="chatRoomTitle" class="text-sm font-bold text-white leading-tight">All Employees Group Chat</h3>
+        <p id="chatRoomSubtitle" class="text-[11px] text-slate-400">Live team room &bull; Text messages, pictures &amp; files</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 text-xs">
+      <label for="msgRecipient" class="text-slate-400 hidden sm:inline">Room / To:</label>
+      <select id="msgRecipient" onchange="handleRoomChange()"
+              class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white focus:border-indigo-500 focus:outline-none">
+        <option value="ALL">All Employees (Group Chat)</option>
+      </select>
+      <button type="button" onclick="loadMessages()"
+              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition">
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- CHAT MESSAGE STREAM -->
+  <div id="messagesFeed" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-[#0b1120]/60">
+    <p class="text-xs text-slate-500 text-center py-8">Loading group chat...</p>
+  </div>
+
+  <!-- STATUS BANNER -->
+  <p id="msgStatusBanner" class="hidden mx-4 sm:mx-5 mb-2 text-xs rounded-lg px-3 py-2 border"></p>
+
+  <!-- SEPARATE TEXT MESSAGE COMPOSER -->
+  <form id="textMessageForm" class="px-3 sm:px-4 py-3 border-t border-slate-800 bg-slate-900/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 text-xs">
+    <span class="text-[11px] font-semibold text-indigo-300 uppercase tracking-wider shrink-0 sm:w-20">
+      Message
+    </span>
+    <input type="text" id="textBody" required placeholder="Write a message and press Enter..."
+           class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+    <button type="submit"
+            class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition shadow-sm shrink-0">
+      Send Message
+    </button>
+    <button type="button" onclick="toggleMediaPanel()"
+            class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 font-semibold transition shrink-0">
+      Picture / File
+    </button>
+  </form>
+
+  <!-- SEPARATE PICTURE & FILE SENDER -->
+  <form id="mediaMessageForm" class="hidden px-3 sm:px-4 py-3 border-t border-slate-800/90 bg-slate-950/90 space-y-2.5 text-xs">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">
+        Send Picture or File (Max 15 MB)
+      </span>
+      <button type="button" onclick="toggleMediaPanel(false)"
+              class="text-[11px] text-slate-400 hover:text-white px-2 py-0.5 rounded hover:bg-slate-800 transition">
+        Close
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+        <input type="file" id="pictureOnlyInput"
+               accept=".png,.jpg,.jpeg,.gif,.webp,image/png,image/jpeg,image/gif,image/webp"
+               class="hidden" onchange="handleMediaChosen(this, 'image')" />
+        <input type="file" id="fileOnlyInput"
+               accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.ppt,.pptx"
+               class="hidden" onchange="handleMediaChosen(this, 'file')" />
+
+        <button type="button" onclick="document.getElementById('pictureOnlyInput').click()"
+                class="px-3 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-medium transition">
+          Choose Picture
+        </button>
+        <button type="button" onclick="document.getElementById('fileOnlyInput').click()"
+                class="px-3 py-2 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 font-medium transition">
+          Choose File
+        </button>
+
+        <div id="mediaSelectedBox" class="hidden flex-1 min-w-[180px] flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700">
+          <div class="flex items-center gap-2 min-w-0">
+            <img id="mediaThumbPreview" src="" alt="Preview"
+                 class="hidden w-8 h-8 rounded object-cover border border-slate-700 shrink-0" />
+            <span id="mediaSelectedLabel" class="text-slate-200 truncate"></span>
+          </div>
+          <button type="button" onclick="clearMediaSelection()"
+                  class="text-rose-400 hover:text-rose-300 font-semibold shrink-0">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <button type="submit"
+              class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition shadow-sm shrink-0">
+        Upload &amp; Send
+      </button>
+    </div>
+  </form>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let chosenMediaFile = null;
+  let chosenMediaKind = null;
+
+  const IMAGE_EXTS = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
+  const FILE_EXTS = ['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.csv', '.txt', '.zip', '.ppt', '.pptx'];
+
+  const fallbackSessionUser = {{ (current_user or '') | tojson }};
+  const fallbackSessionRole = {{ (current_role or 'EMPLOYEE') | tojson }};
+
+  function getActiveUser() {
+    return (
+      (typeof currentUser !== 'undefined' && currentUser ? currentUser : '') ||
+      localStorage.getItem('mdb_user') ||
+      localStorage.getItem('nexus_user') ||
+      fallbackSessionUser ||
+      ''
+    ).trim().toLowerCase();
+  }
+
+  function getActiveRole() {
+    return (
+      (typeof currentRole !== 'undefined' && currentRole ? currentRole : '') ||
+      localStorage.getItem('mdb_role') ||
+      localStorage.getItem('nexus_role') ||
+      fallbackSessionRole ||
+      'EMPLOYEE'
+    ).trim().toUpperCase();
+  }
+
+  function getAuthHeaders(extra = {}) {
+    const u = getActiveUser();
+    const r = getActiveRole();
+    return {
+      ...(u ? { 'X-User-Email': u } : {}),
+      ...(r ? { 'X-User-Role': r } : {}),
+      ...extra
+    };
+  }
+
+  const escapeHtml = (str) => String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  const getExt = (name) => {
+    const idx = String(name || '').lastIndexOf('.');
+    return idx >= 0 ? String(name).slice(idx).toLowerCase() : '';
+  };
+
+  function showMsgBanner(text, isError = false) {
+    const el = document.getElementById('msgStatusBanner');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'mx-4 sm:mx-5 mb-2 text-xs rounded-lg px-3 py-2 border ' + (
+      isError
+        ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+        : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+    );
+  }
+
+  function toggleMediaPanel(forceState) {
+    const panel = document.getElementById('mediaMessageForm');
+    if (!panel) return;
+    const show = typeof forceState === 'boolean' ? forceState : panel.classList.contains('hidden');
+    if (show) {
+      panel.classList.remove('hidden');
+    } else {
+      panel.classList.add('hidden');
+      clearMediaSelection();
+    }
+  }
+
+  function clearMediaSelection() {
+    chosenMediaFile = null;
+    chosenMediaKind = null;
+    document.getElementById('pictureOnlyInput').value = '';
+    document.getElementById('fileOnlyInput').value = '';
+    const thumb = document.getElementById('mediaThumbPreview');
+    thumb.src = '';
+    thumb.classList.add('hidden');
+    document.getElementById('mediaSelectedLabel').textContent = '';
+    document.getElementById('mediaSelectedBox').classList.add('hidden');
+  }
+
+  function handleMediaChosen(inputEl, kind) {
+    const file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+
+    const ext = getExt(file.name);
+    const mime = (file.type || '').toLowerCase();
+    const isImage = IMAGE_EXTS.includes(ext) || mime.startsWith('image/');
+
+    if (kind === 'file') {
+      if (isImage) {
+        showMsgBanner('Pictures cannot be sent as files. Use "Choose Picture" or pick a non-image file.', true);
+        inputEl.value = '';
+        return;
+      }
+      if (!FILE_EXTS.includes(ext)) {
+        showMsgBanner('Unsupported file type. Allowed: PDF, DOC/DOCX, XLS/XLSX, CSV, TXT, ZIP, PPT/PPTX.', true);
+        inputEl.value = '';
+        return;
+      }
+    } else if (kind === 'image') {
+      if (!IMAGE_EXTS.includes(ext) || !mime.startsWith('image/')) {
+        showMsgBanner('Please choose a valid picture (PNG, JPG, JPEG, GIF, WEBP).', true);
+        inputEl.value = '';
+        return;
+      }
+    }
+
+    if (file.size > 15 * 1024 * 1024) {
+      showMsgBanner('Attachment exceeds the 15 MB limit.', true);
+      inputEl.value = '';
+      return;
+    }
+
+    document.getElementById('msgStatusBanner').classList.add('hidden');
+    chosenMediaFile = file;
+    chosenMediaKind = kind;
+
+    const thumb = document.getElementById('mediaThumbPreview');
+    document.getElementById('mediaSelectedLabel').textContent =
+      `${kind === 'image' ? 'Picture' : 'File'}: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+
+    if (kind === 'image') {
+      thumb.src = URL.createObjectURL(file);
+      thumb.classList.remove('hidden');
+    } else {
+      thumb.src = '';
+      thumb.classList.add('hidden');
+    }
+
+    document.getElementById('mediaSelectedBox').classList.remove('hidden');
+  }
+
+  function handleRoomChange() {
+    const select = document.getElementById('msgRecipient');
+    const titleEl = document.getElementById('chatRoomTitle');
+    const subEl = document.getElementById('chatRoomSubtitle');
+    const inputEl = document.getElementById('textBody');
+    if (!select) return;
+
+    if (select.value === 'ALL') {
+      titleEl.textContent = 'All Employees Group Chat';
+      subEl.textContent = 'Live team room • Text messages, pictures & files';
+      inputEl.placeholder = 'Write a message to everyone in the group chat...';
+    } else {
+      const label = select.options[select.selectedIndex]?.text || select.value;
+      titleEl.textContent = `Direct Chat — ${label}`;
+      subEl.textContent = `Private thread with ${select.value}`;
+      inputEl.placeholder = `Write a direct message to ${select.value}...`;
+    }
+  }
+
+  async function loadRecipients() {
+    const select = document.getElementById('msgRecipient');
+    if (!select) return;
+    const me = getActiveUser();
+    try {
+      const res = await fetch('/api/employees');
+      const data = await res.json();
+      const others = (Array.isArray(data) ? data : [])
+        .filter(e => (e.username || '').trim().toLowerCase() !== me);
+
+      select.innerHTML = '<option value="ALL">All Employees (Group Chat)</option>' +
+        others.map(e =>
+          `<option value="${escapeHtml((e.username || '').toLowerCase())}">${escapeHtml(e.name || e.username)}</option>`
+        ).join('');
+      handleRoomChange();
+    } catch (err) {
+      console.error('Failed to load recipients:', err);
+    }
+  }
+
+  function renderAttachmentHtml(m) {
+    if (!m.attachment_url) return '';
+    const safeUrl = escapeHtml(m.attachment_url);
+    const safeName = escapeHtml(m.attachment_name || 'Attachment');
+
+    if ((m.attachment_type || '').toLowerCase() === 'image') {
+      return `
+        <div class="mt-1.5">
+          <a href="${safeUrl}" target="_blank" rel="noopener">
+            <img src="${safeUrl}" alt="${safeName}" loading="lazy"
+                 class="max-h-60 w-auto rounded-lg border border-slate-700/80 object-contain bg-slate-950"
+                 onerror="this.closest('a').outerHTML='<div class=\\'text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2\\'>Image unavailable on server: ${safeName}</div>'" />
+          </a>
+          <div class="text-[10px] text-slate-400 mt-1">${safeName}</div>
+        </div>
+      `;
+    }
+
+    return `
+      <a href="${safeUrl}" download="${safeName}"
+         class="mt-1.5 flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-slate-950/90 border border-slate-700 hover:border-indigo-500 text-indigo-300 transition">
+        <span class="truncate font-medium">${safeName}</span>
+        <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-200 shrink-0">Download</span>
+      </a>
+    `;
+  }
+
+  async function loadMessages() {
+    const feed = document.getElementById('messagesFeed');
+    if (!feed) return;
+    const me = getActiveUser();
+    try {
+      const url = me ? `/api/messages?email=${encodeURIComponent(me)}` : '/api/messages';
+      const res = await fetch(url, { headers: getAuthHeaders() });
+      const data = await res.json();
+      const msgs = Array.isArray(data) ? data.slice().reverse() : [];
+
+      if (!msgs.length) {
+        feed.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">No messages yet. Start the conversation below.</p>`;
+        return;
+      }
+
+      feed.innerHTML = msgs.map(m => {
+        const isMine = me && (m.sender_email || '').trim().toLowerCase() === me;
+        const isBroadcast = (m.recipient_email || '').toUpperCase() === 'ALL';
+        const scopeLabel = isBroadcast ? 'Group' : `DM → ${escapeHtml(m.recipient_email)}`;
+        const bodyText = (m.body || '').trim();
+
+        return `
+          <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[85%] sm:max-w-[68%] rounded-2xl px-4 py-2.5 text-xs space-y-1 border ${
+              isMine
+                ? 'bg-indigo-600/20 border-indigo-500/40 text-slate-100 rounded-br-sm'
+                : 'bg-slate-900 border-slate-800 text-slate-200 rounded-bl-sm'
+            }">
+              <div class="flex items-center justify-between gap-3 text-[10px]">
+                <span class="font-semibold ${isMine ? 'text-indigo-300' : 'text-emerald-400'}">
+                  ${isMine ? 'You' : escapeHtml(m.sender_name || m.sender_email)}
+                </span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-950/70 text-slate-400 border border-slate-800">${scopeLabel}</span>
+              </div>
+              ${bodyText
+                ? `<p class="text-xs text-white leading-relaxed break-words">${escapeHtml(bodyText)}</p>`
+                : ''}
+              ${renderAttachmentHtml(m)}
+              <div class="text-[10px] text-slate-400 text-right">${escapeHtml(m.created_at || '')}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      feed.scrollTop = feed.scrollHeight;
+
+      const maxId = msgs.reduce((max, m) => Math.max(max, Number(m.id) || 0), 0);
+      if (typeof setLastSeenMessageId === 'function') setLastSeenMessageId(maxId);
+      const badge = document.getElementById('navMessageBadge');
+      if (badge) badge.classList.add('hidden');
+    } catch (err) {
+      console.error('Failed to load messages:', err);
+      feed.innerHTML = `<p class="text-xs text-rose-400 text-center py-8">Could not load group chat.</p>`;
+    }
+  }
+
+  document.getElementById('textMessageForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    document.getElementById('msgStatusBanner').classList.add('hidden');
+
+    const sender = getActiveUser();
+    if (!sender) {
+      showMsgBanner('Session email missing. Please sign in again.', true);
+      return;
+    }
+
+    const bodyInput = document.getElementById('textBody');
+    const textVal = bodyInput.value.trim();
+    if (!textVal) {
+      showMsgBanner('Please type a message before sending.', true);
+      return;
+    }
+
+    const res = await fetch('/api/messages', {
+      method: 'POST',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        sender_email: sender,
+        recipient_email: document.getElementById('msgRecipient').value,
+        body: textVal
+      })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) {
+      showMsgBanner(data.message || 'Failed to send message.', true);
+      return;
+    }
+
+    bodyInput.value = '';
+    bodyInput.focus();
+    loadMessages();
+  });
+
+  document.getElementById('mediaMessageForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    document.getElementById('msgStatusBanner').classList.add('hidden');
+
+    const sender = getActiveUser();
+    if (!sender) {
+      showMsgBanner('Session email missing. Please sign in again.', true);
+      return;
+    }
+
+    if (!chosenMediaFile || !chosenMediaKind) {
+      showMsgBanner('Choose a picture or file first.', true);
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('sender_email', sender);
+    formData.append('recipient_email', document.getElementById('msgRecipient').value);
+    formData.append('upload_kind', chosenMediaKind);
+    formData.append('body', '');
+    formData.append('file', chosenMediaFile);
+
+    const res = await fetch('/api/messages', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: formData
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) {
+      showMsgBanner(data.message || 'Failed to upload picture or file.', true);
+      return;
+    }
+
+    clearMediaSelection();
+    toggleMediaPanel(false);
+    loadMessages();
+  });
+
+  loadRecipients();
+  loadMessages();
+  setInterval(() => {
+    if (!document.hidden) loadMessages();
+  }, 5000);
+</script>
+{% endblock %}

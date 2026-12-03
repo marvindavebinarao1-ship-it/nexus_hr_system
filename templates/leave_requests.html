@@ -1,0 +1,246 @@
+{% extends "layout.html" %}
+{% block title %}Leave Management{% endblock %}
+{% block header_title %}Leave Management{% endblock %}
+{% block content %}
+<div class="space-y-4">
+
+  <!-- SUBMIT LEAVE REQUEST -->
+  <div class="panel p-4 sm:p-5">
+    <div class="mb-3">
+      <h3 class="text-sm font-bold text-white">Submit Leave Request</h3>
+      <p class="text-[11px] text-slate-400">Request time off with leave type, date range, and reason</p>
+    </div>
+
+    <form id="leaveForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+      <div>
+        <label for="leaveType" class="block text-slate-400 mb-1">Leave Type</label>
+        <select id="leaveType"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+          <option value="Vacation">Vacation</option>
+          <option value="Sick Leave">Sick Leave</option>
+          <option value="Emergency Leave">Emergency Leave</option>
+          <option value="Personal">Personal</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="leaveStart" class="block text-slate-400 mb-1">Start Date</label>
+        <input type="date" id="leaveStart" required
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div>
+        <label for="leaveEnd" class="block text-slate-400 mb-1">End Date</label>
+        <input type="date" id="leaveEnd" required
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div>
+        <label for="leaveReason" class="block text-slate-400 mb-1">Reason</label>
+        <input type="text" id="leaveReason" placeholder="Optional reason..."
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div class="flex items-end">
+        <button type="submit"
+                class="w-full px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">
+          Submit Request
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <p id="leaveStatusBanner" class="hidden text-xs rounded-lg px-3.5 py-2.5 border"></p>
+
+  <!-- LEAVE REQUESTS LIST -->
+  <div class="panel p-4 sm:p-5 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-bold text-white">Leave Requests</h3>
+        <p id="leaveSummary" class="text-[11px] text-slate-400">Loading leave records...</p>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <select id="leaveFilterStatus" onchange="renderLeaves()"
+                class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white focus:border-indigo-500 focus:outline-none">
+          <option value="ALL">All Statuses</option>
+          <option value="PENDING">PENDING</option>
+          <option value="APPROVED">APPROVED</option>
+          <option value="REJECTED">REJECTED</option>
+        </select>
+        <button type="button" onclick="loadLeaves()"
+                class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition">
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <div id="leavesList" class="space-y-2.5 text-xs">
+      <p class="text-slate-500 text-center py-6">Loading leave requests...</p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let leavesCache = [];
+
+  const activeUser = (
+    typeof currentUser !== 'undefined' && currentUser
+      ? currentUser
+      : (localStorage.getItem('nexus_user') || localStorage.getItem('mdb_user') || '')
+  ).trim().toLowerCase();
+
+  const activeRole = (
+    typeof currentRole !== 'undefined' && currentRole
+      ? currentRole
+      : (localStorage.getItem('nexus_role') || localStorage.getItem('mdb_role') || '')
+  ).trim().toUpperCase();
+
+  const isAdmin = activeRole === 'HR_ADMIN' || activeUser === 'admin@gmail.com';
+
+  const escapeHtml = (str) => String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  function showLeaveBanner(text, isError = false) {
+    const el = document.getElementById('leaveStatusBanner');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'text-xs rounded-lg px-3.5 py-2.5 border ' + (
+      isError
+        ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+        : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+    );
+  }
+
+  function leaveBadge(status) {
+    const s = (status || 'PENDING').toUpperCase();
+    if (s === 'APPROVED') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+    if (s === 'REJECTED') return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+    return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+  }
+
+  function renderLeaves() {
+    const container = document.getElementById('leavesList');
+    const summary = document.getElementById('leaveSummary');
+    if (!container) return;
+
+    const filter = document.getElementById('leaveFilterStatus')?.value || 'ALL';
+    const items = leavesCache.filter(lv => filter === 'ALL' || (lv.status || 'PENDING').toUpperCase() === filter);
+
+    if (summary) summary.textContent = `Showing ${items.length} of ${leavesCache.length} leave request(s)`;
+
+    if (!items.length) {
+      container.innerHTML = `<p class="text-slate-500 text-center py-6">No leave requests found.</p>`;
+      return;
+    }
+
+    container.innerHTML = items.map(lv => {
+      const st = (lv.status || 'PENDING').toUpperCase();
+      return `
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1 min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-bold text-white">${escapeHtml(lv.employee_name || lv.employee_email)}</span>
+              <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-indigo-300 text-[10px]">
+                ${escapeHtml(lv.leave_type)}
+              </span>
+              <span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${leaveBadge(st)}">
+                ${escapeHtml(st)}
+              </span>
+            </div>
+            <div class="text-[11px] text-slate-400">
+              ${escapeHtml(lv.start_date)} &rarr; ${escapeHtml(lv.end_date)} &bull; ${escapeHtml(lv.dept || 'CyberSec')}
+              ${lv.reason ? `&bull; <span class="text-slate-300">${escapeHtml(lv.reason)}</span>` : ''}
+            </div>
+          </div>
+
+          ${isAdmin
+            ? `<div class="flex items-center gap-1.5 shrink-0">
+                 <button type="button" onclick="reviewLeave(${lv.id}, 'APPROVED')"
+                         class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium transition">
+                   Approve
+                 </button>
+                 <button type="button" onclick="reviewLeave(${lv.id}, 'REJECTED')"
+                         class="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-[11px] font-medium transition">
+                   Reject
+                 </button>
+               </div>`
+            : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function loadLeaves() {
+    const container = document.getElementById('leavesList');
+    if (!container) return;
+    try {
+      const url = (!isAdmin && activeUser) ? `/api/leaves?email=${encodeURIComponent(activeUser)}` : '/api/leaves';
+      const res = await fetch(url);
+      const data = await res.json();
+      leavesCache = Array.isArray(data) ? data : [];
+      renderLeaves();
+    } catch (err) {
+      console.error('Failed to load leaves:', err);
+      container.innerHTML = `<p class="text-rose-400 text-center py-6">Could not load leave requests.</p>`;
+    }
+  }
+
+  async function reviewLeave(leaveId, status) {
+    const res = await fetch(`/api/leaves/${leaveId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-User-Email': activeUser,
+        'X-User-Role': activeRole
+      },
+      body: JSON.stringify({ status })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) {
+      showLeaveBanner(data.message || 'Could not update leave request.', true);
+      return;
+    }
+    showLeaveBanner(data.message || 'Leave request updated.');
+    loadLeaves();
+  }
+
+  document.getElementById('leaveForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    document.getElementById('leaveStatusBanner').classList.add('hidden');
+
+    const res = await fetch('/api/leaves', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-User-Email': activeUser,
+        'X-User-Role': activeRole
+      },
+      body: JSON.stringify({
+        employee_email: activeUser,
+        leave_type: document.getElementById('leaveType').value,
+        start_date: document.getElementById('leaveStart').value,
+        end_date: document.getElementById('leaveEnd').value,
+        reason: document.getElementById('leaveReason').value.trim()
+      })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) {
+      showLeaveBanner(data.message || 'Failed to submit leave request.', true);
+      return;
+    }
+
+    document.getElementById('leaveReason').value = '';
+    showLeaveBanner(data.message || 'Leave request submitted.');
+    loadLeaves();
+  });
+
+  loadLeaves();
+</script>
+{% endblock %}

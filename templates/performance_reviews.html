@@ -1,0 +1,200 @@
+{% extends "layout.html" %}
+{% block title %}Performance Reviews{% endblock %}
+{% block header_title %}Performance Reviews{% endblock %}
+{% block content %}
+<div class="space-y-4">
+
+  <!-- CREATE PERFORMANCE REVIEW (HR_ADMIN) -->
+  <div id="reviewFormPanel" class="hidden panel p-4 sm:p-5">
+    <div class="mb-3">
+      <h3 class="text-sm font-bold text-white">Log Performance Review</h3>
+      <p class="text-[11px] text-slate-400">Record review cycle rating (1.0 - 5.0), strengths, and areas for improvement</p>
+    </div>
+
+    <form id="reviewForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
+      <div class="lg:col-span-2">
+        <label for="revEmployee" class="block text-slate-400 mb-1">Employee</label>
+        <select id="revEmployee" required
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+          <option value="">Loading employees...</option>
+        </select>
+      </div>
+
+      <div class="lg:col-span-2">
+        <label for="revPeriod" class="block text-slate-400 mb-1">Review Period</label>
+        <input type="text" id="revPeriod" required placeholder="e.g. Q4 2026"
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div class="lg:col-span-2">
+        <label for="revRating" class="block text-slate-400 mb-1">Rating (1.0 - 5.0)</label>
+        <input type="number" step="0.1" min="1.0" max="5.0" id="revRating" value="4.5" required
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div class="sm:col-span-2 lg:col-span-3">
+        <label for="revStrengths" class="block text-slate-400 mb-1">Key Strengths</label>
+        <input type="text" id="revStrengths" placeholder="Highlight strong performance..."
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div class="sm:col-span-2 lg:col-span-3">
+        <label for="revImprovements" class="block text-slate-400 mb-1">Areas for Improvement</label>
+        <input type="text" id="revImprovements" placeholder="Next steps or growth goals..."
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div class="sm:col-span-2 lg:col-span-6 flex justify-end">
+        <button type="submit"
+                class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">
+          Save Review
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <p id="revStatusBanner" class="hidden text-xs rounded-lg px-3.5 py-2.5 border"></p>
+
+  <!-- REVIEWS LIST -->
+  <div class="panel p-4 sm:p-5 space-y-3">
+    <div class="flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-bold text-white">Performance Review History</h3>
+        <p class="text-[11px] text-slate-400">Evaluations by review cycle</p>
+      </div>
+      <button type="button" onclick="loadReviews()"
+              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition">
+        Refresh
+      </button>
+    </div>
+
+    <div id="reviewsList" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+      <p class="text-slate-500 col-span-full text-center py-6">Loading reviews...</p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const activeUser = (
+    typeof currentUser !== 'undefined' && currentUser
+      ? currentUser
+      : (localStorage.getItem('nexus_user') || localStorage.getItem('mdb_user') || '')
+  ).trim().toLowerCase();
+
+  const activeRole = (
+    typeof currentRole !== 'undefined' && currentRole
+      ? currentRole
+      : (localStorage.getItem('nexus_role') || localStorage.getItem('mdb_role') || '')
+  ).trim().toUpperCase();
+
+  const isAdmin = activeRole === 'HR_ADMIN' || activeUser === 'admin@gmail.com';
+
+  const escapeHtml = (str) => String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  function showRevBanner(text, isError = false) {
+    const el = document.getElementById('revStatusBanner');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'text-xs rounded-lg px-3.5 py-2.5 border ' + (
+      isError
+        ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+        : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+    );
+  }
+
+  async function loadEmployeesForReviews() {
+    if (!isAdmin) return;
+    document.getElementById('reviewFormPanel')?.classList.remove('hidden');
+
+    const sel = document.getElementById('revEmployee');
+    if (!sel) return;
+    try {
+      const res = await fetch('/api/employees');
+      const list = await res.json();
+      sel.innerHTML = '<option value="">Select employee...</option>' +
+        (Array.isArray(list) ? list : []).map(e =>
+          `<option value="${e.id}">${escapeHtml(e.name || e.username)} (${escapeHtml(e.dept || 'CyberSec')})</option>`
+        ).join('');
+    } catch (err) {
+      console.error('Failed to load employees:', err);
+    }
+  }
+
+  async function loadReviews() {
+    const container = document.getElementById('reviewsList');
+    if (!container) return;
+    try {
+      const url = (!isAdmin && activeUser) ? `/api/performance?email=${encodeURIComponent(activeUser)}` : '/api/performance';
+      const res = await fetch(url);
+      const rows = await res.json();
+
+      if (!Array.isArray(rows) || !rows.length) {
+        container.innerHTML = `<p class="text-slate-500 col-span-full text-center py-6">No performance reviews recorded yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = rows.map(r => `
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-bold text-white text-sm">${escapeHtml(r.employee_name || r.employee_email)}</div>
+              <div class="text-[11px] text-slate-400">${escapeHtml(r.review_period)} &bull; ${escapeHtml(r.dept || 'CyberSec')}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 font-bold text-xs">
+              ${Number(r.rating || 0).toFixed(1)} / 5.0
+            </span>
+          </div>
+          ${r.strengths ? `<p class="text-slate-200"><span class="text-emerald-400 font-semibold">Strengths:</span> ${escapeHtml(r.strengths)}</p>` : ''}
+          ${r.improvements ? `<p class="text-slate-300"><span class="text-amber-300 font-semibold">Focus:</span> ${escapeHtml(r.improvements)}</p>` : ''}
+        </div>
+      `).join('');
+    } catch (err) {
+      console.error('Failed to load reviews:', err);
+      container.innerHTML = `<p class="text-rose-400 col-span-full text-center py-6">Could not load reviews.</p>`;
+    }
+  }
+
+  document.getElementById('reviewForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    document.getElementById('revStatusBanner').classList.add('hidden');
+
+    const res = await fetch('/api/performance', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-User-Email': activeUser,
+        'X-User-Role': activeRole
+      },
+      body: JSON.stringify({
+        employee_id: document.getElementById('revEmployee').value,
+        review_period: document.getElementById('revPeriod').value.trim(),
+        rating: document.getElementById('revRating').value,
+        strengths: document.getElementById('revStrengths').value.trim(),
+        improvements: document.getElementById('revImprovements').value.trim()
+      })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) {
+      showRevBanner(data.message || 'Failed to save review.', true);
+      return;
+    }
+
+    document.getElementById('revPeriod').value = '';
+    document.getElementById('revStrengths').value = '';
+    document.getElementById('revImprovements').value = '';
+    showRevBanner(data.message || 'Performance review saved.');
+    loadReviews();
+  });
+
+  loadEmployeesForReviews();
+  loadReviews();
+</script>
+{% endblock %}

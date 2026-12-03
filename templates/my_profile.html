@@ -1,0 +1,422 @@
+{% extends "layout.html" %}
+{% block title %}My Profile{% endblock %}
+{% block header_title %}My Profile{% endblock %}
+{% block content %}
+<div class="space-y-4">
+
+  <!-- STATUS BANNER -->
+  <p id="profileBanner" class="hidden text-xs rounded-lg px-4 py-3 border"></p>
+
+  <!-- PROFILE OVERVIEW CARD -->
+  <div class="panel p-4 sm:p-6 space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-800">
+      <div class="flex items-center gap-4">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-300 font-bold text-xl shrink-0 overflow-hidden">
+          <img id="profilePhotoImg" src="" alt="Profile Photo" class="hidden w-full h-full object-cover" />
+          <span id="profileAvatarInitials">--</span>
+        </div>
+
+        <div>
+          <h3 id="profileName" class="text-lg sm:text-xl font-bold text-white">Loading profile...</h3>
+          <p id="profileEmail" class="text-xs text-slate-400 mt-0.5"></p>
+          <div class="flex flex-wrap items-center gap-2 mt-2 text-[11px]">
+            <span id="profileCode" class="px-2.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 font-medium">CODE: --</span>
+            <span id="profileDept" class="px-2.5 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 font-medium">--</span>
+            <span id="profileStatus" class="px-2.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold">--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs">
+        <button type="button" id="toggleProfileEditBtn" onclick="toggleProfileEdit()"
+                class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">
+          Edit Profile
+        </button>
+        <button type="button" onclick="loadMyProfile()"
+                class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition">
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <!-- ROLE & COMPENSATION METRICS -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+      <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5">
+        <div class="text-slate-400">Job Title / Role</div>
+        <div id="profileRoleTitle" class="text-sm font-semibold text-white mt-1">--</div>
+      </div>
+
+      <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5">
+        <div class="text-slate-400">Access Level</div>
+        <div id="profileAccessLevel" class="text-sm font-semibold text-indigo-300 mt-1">--</div>
+      </div>
+
+      <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5">
+        <div class="text-slate-400">Base Salary</div>
+        <div id="profileSalary" class="text-sm font-semibold text-emerald-400 mt-1">Php 0.00</div>
+      </div>
+
+      <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5">
+        <div class="text-slate-400">Assigned Tasks / Leaves</div>
+        <div id="profileActivity" class="text-sm font-semibold text-white mt-1">0 Tasks &bull; 0 Leaves</div>
+      </div>
+    </div>
+
+    <!-- SAVED IDENTIFICATION SUMMARY -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+      <div class="rounded-xl bg-slate-950/60 border border-slate-800/80 p-3.5">
+        <div class="text-slate-400">Identification</div>
+        <div id="displayIdInfo" class="text-sm font-semibold text-white mt-1">Not set</div>
+      </div>
+
+      <div class="rounded-xl bg-slate-950/60 border border-slate-800/80 p-3.5">
+        <div class="text-slate-400">Emergency Contact</div>
+        <div id="displayEmergency" class="text-sm font-semibold text-slate-200 mt-1">Not set</div>
+      </div>
+
+      <div class="rounded-xl bg-slate-950/60 border border-slate-800/80 p-3.5">
+        <div class="text-slate-400">Notes / Bio</div>
+        <div id="displayBio" class="text-xs text-slate-300 mt-1">No notes added</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT PROFILE PHOTO & IDENTIFICATION PANEL -->
+  <div id="profileEditPanel" class="hidden panel p-4 sm:p-6">
+    <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-800">
+      <div>
+        <h3 class="text-sm font-bold text-white">Edit Profile, Picture &amp; Identification</h3>
+        <p class="text-[11px] text-slate-400">Update your display name, upload a profile photo (max 5 MB), or save your ID credentials</p>
+      </div>
+      <button type="button" onclick="toggleProfileEdit(false)"
+              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">
+        Close
+      </button>
+    </div>
+
+    <form id="profileUpdateForm" class="space-y-4 text-xs">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label for="profileNameInput" class="block text-slate-400 mb-1">Full Name</label>
+          <input type="text" id="profileNameInput" required placeholder="Your full name..."
+                 class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label for="profilePhotoInput" class="block text-slate-400 mb-1">Profile Picture (PNG, JPG, WEBP)</label>
+          <input type="file" id="profilePhotoInput"
+                 accept=".png,.jpg,.jpeg,.gif,.webp,image/png,image/jpeg,image/gif,image/webp"
+                 onchange="previewProfilePhoto(this)"
+                 class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 file:mr-3 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div>
+          <label for="idTypeInput" class="block text-slate-400 mb-1">ID Type</label>
+          <select id="idTypeInput"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+            <option value="Company ID">Company ID</option>
+            <option value="National ID (PhilSys)">National ID (PhilSys)</option>
+            <option value="Driver's License">Driver's License</option>
+            <option value="Passport">Passport</option>
+            <option value="SSS / UMID">SSS / UMID</option>
+            <option value="PRC License">PRC License</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="idNumberInput" class="block text-slate-400 mb-1">ID Number</label>
+          <input type="text" id="idNumberInput" placeholder="Enter ID number..."
+                 class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label for="emergencyInput" class="block text-slate-400 mb-1">Emergency Contact (Name &amp; Phone)</label>
+          <input type="text" id="emergencyInput" placeholder="e.g. Maria Santos - 0917 123 4567"
+                 class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label for="bioInput" class="block text-slate-400 mb-1">Bio / Identification Note</label>
+          <input type="text" id="bioInput" placeholder="Optional note or bio..."
+                 class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label for="newPasswordInput" class="block text-slate-400 mb-1">New Password (Optional)</label>
+          <input type="password" id="newPasswordInput" placeholder="Leave blank to keep current password"
+                 class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="toggleProfileEdit(false)"
+                class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition">
+          Cancel
+        </button>
+        <button type="submit"
+                class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">
+          Save Profile &amp; ID
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- RECENT PAYSLIPS & REVIEWS -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+    <div class="panel p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">Recent Payslips (Php)</h3>
+        <a href="/dashboard/payroll" class="text-[11px] text-indigo-400 hover:text-indigo-300">View all &rarr;</a>
+      </div>
+      <div id="profileSlipsList" class="space-y-2">
+        <p class="text-slate-500 py-4 text-center">Loading payslips...</p>
+      </div>
+    </div>
+
+    <div class="panel p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">Recent Performance Reviews</h3>
+        <a href="/dashboard/performance" class="text-[11px] text-indigo-400 hover:text-indigo-300">View all &rarr;</a>
+      </div>
+      <div id="profileReviewsList" class="space-y-2">
+        <p class="text-slate-500 py-4 text-center">Loading reviews...</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const profileTargetUser = (
+    (typeof currentUser !== 'undefined' ? currentUser : '') ||
+    localStorage.getItem('nexus_user') ||
+    localStorage.getItem('mdb_user') ||
+    {{ (current_user or '') | tojson }} ||
+    ''
+  ).trim().toLowerCase();
+
+  const fmtProfilePhp = (n) => 'Php ' + Number(n || 0).toLocaleString('en-PH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+
+  const escapeProfileHtml = (str) => String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  function showProfileBanner(text, isError = false) {
+    const el = document.getElementById('profileBanner');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'text-xs rounded-lg px-4 py-3 border ' + (
+      isError
+        ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+        : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+    );
+  }
+
+  function toggleProfileEdit(forceOpen) {
+    const panel = document.getElementById('profileEditPanel');
+    const btn = document.getElementById('toggleProfileEditBtn');
+    if (!panel) return;
+    const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
+    if (shouldOpen) {
+      panel.classList.remove('hidden');
+      if (btn) btn.textContent = 'Close Editor';
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else {
+      panel.classList.add('hidden');
+      if (btn) btn.textContent = 'Edit Profile';
+    }
+  }
+
+  function getProfileInitials(nameOrEmail) {
+    const parts = String(nameOrEmail || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '--';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function setProfileAvatar(photoUrl, fallbackLabel) {
+    const img = document.getElementById('profilePhotoImg');
+    const initials = document.getElementById('profileAvatarInitials');
+    initials.textContent = getProfileInitials(fallbackLabel);
+
+    if (photoUrl) {
+      img.src = photoUrl;
+      img.classList.remove('hidden');
+      initials.classList.add('hidden');
+    } else {
+      img.src = '';
+      img.classList.add('hidden');
+      initials.classList.remove('hidden');
+    }
+  }
+
+  function previewProfilePhoto(inputEl) {
+    const file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showProfileBanner('Profile image must be 5 MB or smaller.', true);
+      inputEl.value = '';
+      return;
+    }
+    const img = document.getElementById('profilePhotoImg');
+    const initials = document.getElementById('profileAvatarInitials');
+    img.src = URL.createObjectURL(file);
+    img.classList.remove('hidden');
+    initials.classList.add('hidden');
+  }
+
+  function applyProfileFields(me) {
+    const displayName = me.name || me.username || 'Employee';
+    setProfileAvatar(me.photo_url, displayName);
+    document.getElementById('profileName').textContent = displayName;
+    if (me.username) document.getElementById('profileEmail').textContent = me.username;
+    if (me.code) document.getElementById('profileCode').textContent = `CODE: ${me.code}`;
+    if (me.dept) document.getElementById('profileDept').textContent = me.dept;
+
+    if (me.status) {
+      const statusVal = String(me.status).toUpperCase();
+      const statusEl = document.getElementById('profileStatus');
+      statusEl.textContent = statusVal;
+      statusEl.className = 'px-2.5 py-0.5 rounded border font-semibold ' + (
+        statusVal === 'ACTIVE'
+          ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+          : 'bg-rose-500/15 border-rose-500/30 text-rose-300'
+      );
+    }
+
+    if (me.role) document.getElementById('profileRoleTitle').textContent = me.role;
+    if (me.user_role) document.getElementById('profileAccessLevel').textContent = me.user_role;
+    if (me.salary !== undefined) document.getElementById('profileSalary').textContent = fmtProfilePhp(me.salary);
+
+    const idType = me.id_type || 'Company ID';
+    const idNumber = me.id_number || '';
+    const emergency = me.emergency_contact || '';
+    const bio = me.bio || '';
+
+    document.getElementById('displayIdInfo').textContent = idNumber ? `${idType}: ${idNumber}` : 'Not set';
+    document.getElementById('displayEmergency').textContent = emergency || 'Not set';
+    document.getElementById('displayBio').textContent = bio || 'No notes added';
+
+    document.getElementById('profileNameInput').value = displayName;
+    document.getElementById('idTypeInput').value = idType;
+    document.getElementById('idNumberInput').value = idNumber;
+    document.getElementById('emergencyInput').value = emergency;
+    document.getElementById('bioInput').value = bio;
+  }
+
+  async function loadMyProfile() {
+    try {
+      const url = profileTargetUser
+        ? `/api/profile?email=${encodeURIComponent(profileTargetUser)}`
+        : '/api/profile';
+      const res = await fetch(url, {
+        headers: profileTargetUser ? { 'X-User-Email': profileTargetUser } : {}
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        document.getElementById('profileName').textContent = data.message || 'Could not load profile';
+        document.getElementById('profileSlipsList').innerHTML = `<p class="text-slate-500 py-4 text-center">No payslips found.</p>`;
+        document.getElementById('profileReviewsList').innerHTML = `<p class="text-slate-500 py-4 text-center">No reviews found.</p>`;
+        return;
+      }
+
+      const me = data.profile || {};
+      applyProfileFields(me);
+      document.getElementById('profileActivity').textContent =
+        `${Number(data.task_count || 0)} Task(s) • ${Number(data.leave_count || 0)} Leave(s)`;
+
+      const slipsBox = document.getElementById('profileSlipsList');
+      const slips = Array.isArray(data.slips) ? data.slips : [];
+      slipsBox.innerHTML = slips.length
+        ? slips.map(s => `
+            <div class="rounded-lg bg-slate-950/80 border border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="font-semibold text-white">${escapeProfileHtml(s.pay_period)}</div>
+                <div class="text-[11px] text-slate-400">Basic: ${fmtProfilePhp(s.basic_pay)}</div>
+              </div>
+              <div class="font-bold text-emerald-400">${fmtProfilePhp(s.net_pay)}</div>
+            </div>
+          `).join('')
+        : `<p class="text-slate-500 py-4 text-center">No payslips issued yet.</p>`;
+
+      const reviewsBox = document.getElementById('profileReviewsList');
+      const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+      reviewsBox.innerHTML = reviews.length
+        ? reviews.map(r => `
+            <div class="rounded-lg bg-slate-950/80 border border-slate-800 px-3 py-2.5 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-white">${escapeProfileHtml(r.review_period)}</span>
+                <span class="text-indigo-300 font-bold">${Number(r.rating || 0).toFixed(1)} / 5.0</span>
+              </div>
+              ${r.strengths ? `<p class="text-slate-300 truncate">${escapeProfileHtml(r.strengths)}</p>` : ''}
+            </div>
+          `).join('')
+        : `<p class="text-slate-500 py-4 text-center">No performance reviews yet.</p>`;
+    } catch (err) {
+      console.error('Failed to load profile:', err);
+      document.getElementById('profileName').textContent = `Could not load profile (${err.message || 'error'})`;
+    }
+  }
+
+  document.getElementById('profileUpdateForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    document.getElementById('profileBanner').classList.add('hidden');
+
+    const formData = new FormData();
+    formData.append('email', profileTargetUser);
+    formData.append('name', document.getElementById('profileNameInput').value.trim());
+    formData.append('id_type', document.getElementById('idTypeInput').value);
+    formData.append('id_number', document.getElementById('idNumberInput').value.trim());
+    formData.append('emergency_contact', document.getElementById('emergencyInput').value.trim());
+    formData.append('bio', document.getElementById('bioInput').value.trim());
+
+    const newPwd = document.getElementById('newPasswordInput').value.trim();
+    if (newPwd) {
+      formData.append('new_password', newPwd);
+    }
+
+    const photoFile = document.getElementById('profilePhotoInput').files[0];
+    if (photoFile) {
+      formData.append('photo', photoFile);
+    }
+
+    const res = await fetch('/api/profile', {
+      method: 'POST',
+      headers: profileTargetUser ? { 'X-User-Email': profileTargetUser } : {},
+      body: formData
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) {
+      showProfileBanner(data.message || 'Could not update profile.', true);
+      return;
+    }
+
+    document.getElementById('profilePhotoInput').value = '';
+    document.getElementById('newPasswordInput').value = '';
+    if (data.updated) {
+      applyProfileFields({ ...data.updated, photo_url: data.photo_url });
+    }
+    showProfileBanner(data.message || 'Profile and identification saved.');
+    toggleProfileEdit(false);
+    loadMyProfile();
+    if (typeof loadHeaderProfile === 'function') {
+      loadHeaderProfile();
+    }
+  });
+
+  loadMyProfile();
+</script>
+{% endblock %}

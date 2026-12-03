@@ -1,0 +1,383 @@
+{% extends "layout.html" %}
+{% block title %}Tasks & Schedule{% endblock %}
+{% block header_title %}Tasks & Schedule{% endblock %}
+{% block content %}
+<div class="space-y-4">
+
+  <!-- ASSIGN TASK & SCHEDULE PANEL (HR_ADMIN) -->
+  <div id="assignTaskPanel" class="hidden panel p-4 sm:p-5">
+    <div class="mb-3">
+      <h3 class="text-sm font-bold text-white">Assign Task &amp; Shift Schedule</h3>
+      <p class="text-[11px] text-slate-400">Assign work items, schedule dates, shift windows, and priority levels</p>
+    </div>
+
+    <form id="taskForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
+      <div class="lg:col-span-2">
+        <label for="taskEmployee" class="block text-slate-400 mb-1">Employee</label>
+        <select id="taskEmployee" required
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+          <option value="">Loading employees...</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="taskDept" class="block text-slate-400 mb-1">Division</label>
+        <select id="taskDept"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+          <option value="CyberSec">CyberSec</option>
+          <option value="HR_Command">HR_Command</option>
+          <option value="Operations">Operations</option>
+          <option value="Finance">Finance</option>
+          <option value="Engineering">Engineering</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="taskDate" class="block text-slate-400 mb-1">Schedule Date</label>
+        <input type="date" id="taskDate" required
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div>
+        <label for="taskShift" class="block text-slate-400 mb-1">Shift Window</label>
+        <input type="text" id="taskShift" required placeholder="e.g. 08:00 - 17:00"
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div>
+        <label for="taskPriority" class="block text-slate-400 mb-1">Priority</label>
+        <select id="taskPriority"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+          <option value="NORMAL">NORMAL</option>
+          <option value="HIGH">HIGH</option>
+          <option value="URGENT">URGENT</option>
+        </select>
+      </div>
+
+      <div class="sm:col-span-2">
+        <label for="taskTitle" class="block text-slate-400 mb-1">Task Title</label>
+        <input type="text" id="taskTitle" required placeholder="Task title..."
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div class="sm:col-span-2 lg:col-span-3">
+        <label for="taskDesc" class="block text-slate-400 mb-1">Details / Notes</label>
+        <input type="text" id="taskDesc" placeholder="Optional instructions or deliverables..."
+               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none" />
+      </div>
+
+      <div class="flex items-end">
+        <button type="submit"
+                class="w-full px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">
+          Assign Task
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- STATUS BANNER -->
+  <p id="taskStatusBanner" class="hidden text-xs rounded-lg px-3.5 py-2.5 border"></p>
+
+  <!-- SCHEDULE & TASK LIST PANEL -->
+  <div class="panel p-4 sm:p-5 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-bold text-white">Scheduled Tasks &amp; Shifts</h3>
+        <p id="taskSummaryText" class="text-[11px] text-slate-400">Loading schedule items...</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <input type="text" id="taskSearch" oninput="renderFilteredTasks()" placeholder="Search task or employee..."
+               class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white focus:border-indigo-500 focus:outline-none" />
+
+        <select id="filterDept" onchange="renderFilteredTasks()"
+                class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white focus:border-indigo-500 focus:outline-none">
+          <option value="ALL">All Divisions</option>
+          <option value="CyberSec">CyberSec</option>
+          <option value="HR_Command">HR_Command</option>
+          <option value="Operations">Operations</option>
+          <option value="Finance">Finance</option>
+          <option value="Engineering">Engineering</option>
+        </select>
+
+        <select id="filterStatus" onchange="renderFilteredTasks()"
+                class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white focus:border-indigo-500 focus:outline-none">
+          <option value="ALL">All Statuses</option>
+          <option value="PENDING">PENDING</option>
+          <option value="IN_PROGRESS">IN_PROGRESS</option>
+          <option value="COMPLETED">COMPLETED</option>
+        </select>
+
+        <button type="button" onclick="loadTasks()"
+                class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition">
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <div id="tasksList" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+      <p class="text-slate-500 py-6 col-span-full text-center">Loading tasks...</p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let allTasksCache = [];
+
+  const activeUser = (
+    typeof currentUser !== 'undefined' && currentUser
+      ? currentUser
+      : (localStorage.getItem('nexus_user') || localStorage.getItem('mdb_user') || '')
+  ).trim().toLowerCase();
+
+  const activeRole = (
+    typeof currentRole !== 'undefined' && currentRole
+      ? currentRole
+      : (localStorage.getItem('nexus_role') || localStorage.getItem('mdb_role') || '')
+  ).trim().toUpperCase();
+
+  const isAdmin = activeRole === 'HR_ADMIN' || activeUser === 'admin@gmail.com';
+
+  const escapeHtml = (str) => String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  function showTaskBanner(text, isError = false) {
+    const el = document.getElementById('taskStatusBanner');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'text-xs rounded-lg px-3.5 py-2.5 border ' + (
+      isError
+        ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+        : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+    );
+  }
+
+  function priorityBadge(priority) {
+    const p = (priority || 'NORMAL').toUpperCase();
+    if (p === 'URGENT') return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+    if (p === 'HIGH') return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+    return 'bg-slate-800 text-slate-300 border-slate-700';
+  }
+
+  function statusBadge(status) {
+    const s = (status || 'PENDING').toUpperCase();
+    if (s === 'COMPLETED') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+    if (s === 'IN_PROGRESS') return 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30';
+    return 'bg-slate-800 text-slate-300 border-slate-700';
+  }
+
+  function isAssignedToActiveUser(task) {
+    const assignee = (task.assignee_email || '').trim().toLowerCase();
+    return Boolean(activeUser && assignee && assignee === activeUser);
+  }
+
+  async function loadEmployeesForTasks() {
+    if (!isAdmin) return;
+    document.getElementById('assignTaskPanel')?.classList.remove('hidden');
+
+    const select = document.getElementById('taskEmployee');
+    if (!select) return;
+
+    try {
+      const res = await fetch('/api/employees');
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : [];
+      select.innerHTML = '<option value="">Select employee...</option>' +
+        list.map(e =>
+          `<option value="${e.id}" data-email="${escapeHtml((e.username || '').toLowerCase())}" data-dept="${escapeHtml(e.dept || 'CyberSec')}">
+            ${escapeHtml(e.name || e.username)} (${escapeHtml(e.dept || 'CyberSec')})
+          </option>`
+        ).join('');
+    } catch (err) {
+      console.error('Failed to load employees:', err);
+    }
+  }
+
+  function renderFilteredTasks() {
+    const container = document.getElementById('tasksList');
+    const summaryEl = document.getElementById('taskSummaryText');
+    if (!container) return;
+
+    const q = (document.getElementById('taskSearch')?.value || '').trim().toLowerCase();
+    const deptFilter = document.getElementById('filterDept')?.value || 'ALL';
+    const statusFilter = document.getElementById('filterStatus')?.value || 'ALL';
+
+    const filtered = allTasksCache.filter(t => {
+      const tDept = (t.dept || '').toUpperCase();
+      const tStatus = (t.status || 'PENDING').toUpperCase();
+      const hay = `${t.title || ''} ${t.description || ''} ${t.employee_name || ''} ${t.assignee_email || ''} ${t.shift_window || ''}`.toLowerCase();
+
+      if (deptFilter !== 'ALL' && tDept !== deptFilter.toUpperCase()) return false;
+      if (statusFilter !== 'ALL' && tStatus !== statusFilter) return false;
+      if (q && !hay.includes(q)) return false;
+      return true;
+    });
+
+    if (summaryEl) {
+      summaryEl.textContent = `Showing ${filtered.length} of ${allTasksCache.length} scheduled item(s)`;
+    }
+
+    if (!filtered.length) {
+      container.innerHTML = `<p class="text-slate-500 py-6 col-span-full text-center">No matching tasks or schedules found.</p>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(t => {
+      const currentStatus = (t.status || 'PENDING').toUpperCase();
+      const canMark = isAssignedToActiveUser(t);
+
+      return `
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="font-bold text-white text-sm leading-snug">${escapeHtml(t.title)}</h4>
+              <span class="px-2 py-0.5 rounded border text-[10px] font-semibold shrink-0 ${priorityBadge(t.priority)}">
+                ${escapeHtml(t.priority || 'NORMAL')}
+              </span>
+            </div>
+
+            ${t.description
+              ? `<p class="text-slate-300 text-xs leading-relaxed">${escapeHtml(t.description)}</p>`
+              : ''}
+
+            <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-400">
+              <span class="text-indigo-300 font-medium">${escapeHtml(t.employee_name || t.assignee_email || 'Unassigned')}</span>
+              <span>&bull;</span>
+              <span>${escapeHtml(t.dept || 'CyberSec')}</span>
+              <span>&bull;</span>
+              <span>${escapeHtml(t.schedule_date || '')}</span>
+              <span>&bull;</span>
+              <span class="text-emerald-300">${escapeHtml(t.shift_window || '')}</span>
+            </div>
+          </div>
+
+          <div class="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
+            ${canMark
+              ? `<select onchange="updateTaskStatus(${t.id}, this.value)"
+                         class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] text-white focus:border-indigo-500 focus:outline-none">
+                   <option value="PENDING" ${currentStatus === 'PENDING' ? 'selected' : ''}>PENDING</option>
+                   <option value="IN_PROGRESS" ${currentStatus === 'IN_PROGRESS' ? 'selected' : ''}>IN_PROGRESS</option>
+                   <option value="COMPLETED" ${currentStatus === 'COMPLETED' ? 'selected' : ''}>COMPLETED</option>
+                 </select>`
+              : `<span class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${statusBadge(currentStatus)}">
+                   ${escapeHtml(currentStatus)}
+                 </span>`
+            }
+
+            ${isAdmin
+              ? `<button type="button" onclick="deleteTaskItem(${t.id})"
+                         class="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-[11px] font-medium transition">
+                   Delete
+                 </button>`
+              : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function loadTasks() {
+    const container = document.getElementById('tasksList');
+    if (!container) return;
+
+    try {
+      const url = (!isAdmin && activeUser)
+        ? `/api/tasks?email=${encodeURIComponent(activeUser)}`
+        : '/api/tasks';
+      const res = await fetch(url);
+      const data = await res.json();
+      allTasksCache = Array.isArray(data) ? data : [];
+      renderFilteredTasks();
+    } catch (err) {
+      console.error('Failed to load tasks:', err);
+      container.innerHTML = `<p class="text-rose-400 py-6 col-span-full text-center">Failed to load tasks and schedules.</p>`;
+    }
+  }
+
+  async function updateTaskStatus(taskId, status) {
+    const res = await fetch(`/api/tasks/${taskId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-User-Email': activeUser,
+        'X-User-Role': activeRole
+      },
+      body: JSON.stringify({ status, requester_email: activeUser })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) {
+      showTaskBanner(data.message || 'Could not update task status.', true);
+      loadTasks();
+      return;
+    }
+    showTaskBanner(data.message || 'Task status updated.');
+    loadTasks();
+  }
+
+  async function deleteTaskItem(taskId) {
+    const res = await fetch(`/api/tasks/${taskId}`, {
+      method: 'DELETE',
+      headers: {
+        'X-User-Email': activeUser,
+        'X-User-Role': activeRole
+      }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) {
+      showTaskBanner(data.message || 'Could not delete task.', true);
+      return;
+    }
+    showTaskBanner(data.message || 'Task deleted.');
+    loadTasks();
+  }
+
+  document.getElementById('taskForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    document.getElementById('taskStatusBanner').classList.add('hidden');
+
+    const empSelect = document.getElementById('taskEmployee');
+    const selectedOpt = empSelect.options[empSelect.selectedIndex];
+
+    const payload = {
+      employee_id: empSelect.value,
+      assignee_email: selectedOpt?.dataset?.email || '',
+      dept: document.getElementById('taskDept').value,
+      schedule_date: document.getElementById('taskDate').value,
+      shift_window: document.getElementById('taskShift').value.trim(),
+      priority: document.getElementById('taskPriority').value,
+      title: document.getElementById('taskTitle').value.trim(),
+      description: document.getElementById('taskDesc').value.trim()
+    };
+
+    const res = await fetch('/api/tasks', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-User-Email': activeUser,
+        'X-User-Role': activeRole
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) {
+      showTaskBanner(data.message || 'Failed to assign task.', true);
+      return;
+    }
+
+    document.getElementById('taskTitle').value = '';
+    document.getElementById('taskDesc').value = '';
+    showTaskBanner(data.message || 'Task assigned.');
+    loadTasks();
+  });
+
+  loadEmployeesForTasks();
+  loadTasks();
+</script>
+{% endblock %}
